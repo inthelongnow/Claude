@@ -27,12 +27,12 @@ garages, a 20-round storm tracker, card spaces and quick-reference panels.
 
 ## What's on the board
 
-- **79 squares:** 43 locations (8 beaches, 10 tourist spots, 11 bars, 14 community buildings), 6 garages, 28 plain road squares and 2 boat squares to Stingray City.
+- **84 squares:** 43 locations (8 beaches, 10 tourist spots, 11 bars, 14 community buildings), 6 garages, 29 plain road squares and 6 boat squares linking Barkers, Stingray City and Rum Point.
 - **Map:** the real Grand Cayman coastline, stretched so George Town and Seven Mile Beach have room. Roads follow the real main roads: West Bay loop, Seven Mile corridor, a small George Town grid, South Sound, the south coast road, Frank Sound Road, Queen's Highway and the North Side road out to Rum Point.
 - **Storm tracker:** a hurricane spiral with Start, rounds 1–20 coloured by phase, and Storm Arrives in the eye.
 - **Panels:** On Your Turn, When the Storm Arrives (distance scoring), Storm Phases, Map Key with supply rules.
 - **Card spaces:** Wha' Happ'nin' deck, Food, Home Supplies and Sandbags piles.
-- The longest drive between any two squares is 45 squares (Barkers to Gun Bay is 37).
+- The longest trip between any two squares is 31 while the boats run and 44 by road. Barkers to Gun Bay is 23 with the boat, 38 by road.
 
 ## Choices to confirm
 
@@ -45,19 +45,38 @@ garages, a 20-round storm tracker, card spaces and quick-reference panels.
 
 ## Balance check
 
-A simple bot played 2,000 games from each garage (20 rounds, no cards or missions), assuming
-each Caymankind drop-off accepts a delivery from a player once per game. Average score:
+A simple bot played 1,500 games from each garage on the v0.2 board (20 rounds, no cards or
+missions), assuming each Caymankind drop-off accepts a delivery from a player once per game. Average score:
 
 | Garage | Where | Avg score | Squares to nearest Food / Home / Sandbags |
 |---|---|---|---|
-| Red | Seven Mile Beach | 32.1 | 4 / 1 / 2 |
-| Blue | South Sound | 31.5 | 6 / 7 / 5 |
+| Red | Seven Mile Beach | 32.0 | 4 / 1 / 2 |
+| Blue | South Sound | 31.6 | 6 / 7 / 5 |
 | Yellow | Savannah | 31.4 | 8 / 7 / 3 |
-| Orange | East End | 30.6 | 6 / 23 / 5 |
-| Black | Breakers | 30.4 | 7 / 12 / 2 |
-| White | North Side | 29.9 | 9 / 20 / 10 |
+| Orange | East End | 30.8 | 6 / 23 / 5 |
+| Black | Breakers | 30.7 | 7 / 12 / 2 |
+| White | North Side | 30.0 | 9 / 20 / 10 |
 
-The spread is about 2 points. My first placement had a 4-point gap, so two garages were moved.
+The gap between the best and worst garage is 2.0 points. My first placement had a 4-point gap, so two garages were moved.
+
+## v0.2: the boat link
+
+Suggested in feedback: link Barkers and Rum Point via Stingray City so West Bay is easier to reach,
+without losing the risk of a trip to West Bay. Barkers to Rum Point is now 8 squares by boat
+against 43 by road, and the longest trip drops from 44 to 31 squares while the boats run.
+
+| Option | East-side players who reach West Bay | Games ending 11+ squares from home | Gap between garages | Avg score |
+|---|---|---|---|---|
+| No boat link | 14% | 2.7% | 2.4 | 31.0 |
+| Boats run all game | 22% | 1.7% | 1.9 | 31.2 |
+| Boats run in daytime only | 18% | 4.7% | 2.4 | 30.9 |
+| Boats stop at round 16 (on the board) | 20% | 2.8% | 2.0 | 31.1 |
+| Daytime only and stop at round 16 | 17% | 2.7% | 2.2 | 31.0 |
+
+Boats running all game let more east-side players reach West Bay, but fewer games end with someone
+stranded far from home. Stopping the boats at round 16, when Stingray City closes anyway, keeps most of the
+access and puts the end-of-game risk back where it was. That is the rule printed on the board.
+The bot rarely makes the long trip, so compare the options rather than read the exact percentages.
 
 ## Rules questions the board raised
 
@@ -65,6 +84,11 @@ The spread is about 2 points. My first placement had a 4-point gap, so two garag
 - **Home Supplies are all in George Town** (Kirk Home, A.L. Thompson's, Cost-U-Less). The East End and North Side garages are 20+ squares from the nearest one. A Home Supplies stop in the east would even things out.
 - **Beach BBQ cards 54 and 55** differ: one allows food from your car or garage, the other only from your car.
 - **Tropical Storm Watch** ("+1 for missions earning Preparation Points") could say which missions count: the three Be Prepared missions, side missions, or every Preparation award.
+
+## Changes
+
+- **v0.2:** boat link Barkers – Stingray City – Rum Point (rounds 1–15); Barkers moved to West Bay's north-east tip as the dock; Storm Warning now also closes the boats.
+- **v0.1:** first board.
 
 ## Credits
 
