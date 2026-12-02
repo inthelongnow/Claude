@@ -216,6 +216,8 @@ def simulate_boat(home, net, rng, boat='always', rule='once', rounds=20):
     full, road, sea = net['full'], net['road'], net['sea']
     interesting = set(GT_LOCS) | set(SUP_LOCS) | set(DROP) | {home}
     went_wb = False
+    moved_total = 0
+    full_rolls = 0
     for rnd in range(1, rounds + 1):
         p.collected_turn = set()
         for day in (True, False):
@@ -254,6 +256,10 @@ def simulate_boat(home, net, rng, boat='always', rule='once', rounds=20):
                 if best is None or sc > best[0]:
                     best = (sc, node, act)
             _, node, act = best
+            step = dist[p.pos][node]
+            moved_total += step
+            if step == m:
+                full_rolls += 1
             if node != p.pos:
                 p.acted_here = False
             p.pos = node
@@ -287,7 +293,8 @@ def simulate_boat(home, net, rng, boat='always', rule='once', rounds=20):
     if len(p.garage) == 3:
         p.pts += 3
     wb_visits = sum(1 for x in p.visited if x in WB_GT)
-    return dict(pts=p.pts, end=adj_end, far=d > 10, wb=wb_visits, went_wb=went_wb, visits=len(p.visited))
+    return dict(pts=p.pts, end=adj_end, far=d > 10, wb=wb_visits, went_wb=went_wb, visits=len(p.visited),
+                moved=moved_total, full=full_rolls)
 
 
 def boat_study(n=1500, seed=99):
@@ -322,4 +329,64 @@ def boat_study(n=1500, seed=99):
         road_only = all(u in net['road'] for u in net['road'])
         print(nm, 'squares', len(net['sq']), 'longest trip (boats running)', max(max(d.values()) for d in net['full'].values()),
               'garages->all locations avg', round(statistics.mean(net['full'][g][k] for g in D.GARAGES for k in D.LOCATIONS), 1))
+    return out
+
+
+# ---------------------------------------------------------------- board scale study
+def scaled_network(k, include_link=True):
+    """Same map with roughly k times as many squares between places (extra plain squares on edges)."""
+    import hashlib
+    net = boat_network(include_link)
+    adj0, sea0 = net['adj'], net['sea']
+    adj = {u: set() for u in adj0}
+    sea = set(sea0)
+    seen = set()
+    extra = k - 1.0
+    for u in adj0:
+        for v in adj0[u]:
+            e = tuple(sorted((u, v)))
+            if e in seen:
+                continue
+            seen.add(e)
+            h = int(hashlib.md5(('%s|%s' % e).encode()).hexdigest(), 16) % 1000 / 1000.0
+            n_ins = int(extra) + (1 if h < (extra - int(extra)) else 0)
+            chain = [e[0]] + [f'{e[0]}~{e[1]}~{i}' for i in range(n_ins)] + [e[1]]
+            for a, b in zip(chain, chain[1:]):
+                adj.setdefault(a, set()).add(b)
+                adj.setdefault(b, set()).add(a)
+            if n_ins and (e[0] in sea0 or e[1] in sea0):
+                sea.update(chain[1:-1])
+    road_adj = {x: {y for y in nb if y not in sea} for x, nb in adj.items() if x not in sea}
+    full = {x: G.bfs(adj, x) for x in adj}
+    road = {x: G.bfs(road_adj, x) for x in road_adj}
+    return dict(sq=adj, adj=adj, sea=sea, full=full, road=road, docks=net['docks'])
+
+
+def scale_study(scales=(1.0, 1.25, 1.5, 2.0), n=800, seed=7, boat='storm'):
+    import json
+    west = {'g_red', 'g_blue'}
+    out = []
+    for k in scales:
+        net = scaled_network(k)
+        rng = random.Random(seed)
+        per, allr = {}, []
+        for g in D.GARAGES:
+            rs = [simulate_boat(g, net, rng, boat) for _ in range(n)]
+            per[D.GARAGES[g][0]] = statistics.mean(r['pts'] for r in rs)
+            for r in rs:
+                r['g'] = g
+            allr += rs
+        east = [r for r in allr if r['g'] not in west]
+        row = dict(scale=k, squares=len(net['adj']),
+                   cross_road=net['road']['barkers']['gun_bay'],
+                   longest_road=max(max(net['road'][u].values()) for u in net['road']),
+                   mean=round(statistics.mean(r['pts'] for r in allr), 1),
+                   gt_places=round(statistics.mean(r['visits'] for r in allr), 1),
+                   far_pct=round(100 * statistics.mean(1 if r['far'] else 0 for r in allr), 1),
+                   east_wb_pct=round(100 * statistics.mean(1 if r['went_wb'] else 0 for r in east), 1),
+                   spread=round(max(per.values()) - min(per.values()), 1),
+                   moved=round(statistics.mean(r.get('moved', 0) / 40 for r in allr), 2),
+                   full_roll_pct=round(100 * statistics.mean(r.get('full', 0) / 40 for r in allr), 1))
+        out.append(row)
+        print(json.dumps(row), flush=True)
     return out
