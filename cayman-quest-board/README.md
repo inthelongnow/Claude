@@ -78,6 +78,28 @@ stranded far from home. Stopping the boats at round 16, when Stingray City close
 access and puts the end-of-game risk back where it was. That is the rule printed on the board.
 The bot rarely makes the long trip, so compare the options rather than read the exact percentages.
 
+## Board size: should it be bigger?
+
+Asked in feedback, since players can move up to 12 squares a turn. Recommendation: keep the size.
+
+- The 12 is two separate moves (day and night) of up to 6, with one stop each; the average roll per move is 3.5.
+- 43 of the 84 squares are places, so the next one is usually 1–3 squares away. In the simulation players moved about
+  2 squares per move and used their whole roll in fewer than half of moves: the one-stop rule limits them more than the dice.
+- West Bay to East End is 38 squares by road, about 5–6 turns of a 20-round game.
+
+Same bot, 800 games per garage for each size, boats stopping at round 16:
+
+| Board | Squares | West Bay to East End | Avg score | Good Times places visited | Games ending 11+ squares from home | Gap between garages |
+|---|---|---|---|---|---|---|
+| Current | 84 | 38 | 31.1 | 10.4 | 3% | 1.8 |
+| 25% more road | 102 | 45 | 28.3 | 10.2 | 5% | 4.8 |
+| 50% more road | 122 | 54 | 25.2 | 9.3 | 14% | 4.9 |
+| Double | 172 | 76 | 19.9 | 7.5 | 12% | 3.8 |
+
+A bigger board lowers scores, strands more players, and makes the far garages unfair again. 27″ × 18″ is also The Game
+Crafter's largest board. If the island feels small in playtesting, change a rule instead (land exactly on the roll to stop at a
+place) or add a few squares only on the long country roads, then re-check garage fairness.
+
 ## Rules questions the board raised
 
 - **Unlimited drop-offs.** As written, a player can deliver to the same drop-off again and again. The bot found that shuttling supplies beats touring the island: Foster's West Bay is 1 square from the Humane Society, and a Hurricane Shelter is both a pick-up and a drop-off. A limit like the Good Times rule (once per drop-off per player) fixes it.
