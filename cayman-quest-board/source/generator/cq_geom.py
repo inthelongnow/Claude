@@ -225,18 +225,19 @@ def stop_pos(sid, overrides):
     return proj(lon, lat)
 
 
-def build_network(overrides=None, seg_counts=None):
+def build_network(overrides=None, seg_counts=None, route_list=None):
     """Returns squares {id: dict(x,y,ang,kind,stop)}, edges, routes geometry."""
+    route_list = D.routes() if route_list is None else route_list
     overrides = overrides or {}
-    seg_counts = seg_counts or {}
+    seg_counts = dict(getattr(D, 'SEG_COUNTS', {})) if seg_counts is None else seg_counts
     # which stops are shared between routes -> fixed in place
     use = {}
-    for name, pts, opt in D.ROUTES:
+    for name, pts, opt in route_list:
         for p in pts:
             if isinstance(p, str):
                 use[p] = use.get(p, 0) + 1
     squares, edges, routes = {}, [], []
-    for name, pts, opt in D.ROUTES:
+    for name, pts, opt in route_list:
         ctrl = [stop_pos(p, overrides) if isinstance(p, str) else proj(*p) for p in pts]
         dense, idx = catmull_rom(ctrl)
         s = arclen(dense)

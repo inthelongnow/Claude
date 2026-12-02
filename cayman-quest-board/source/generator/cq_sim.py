@@ -182,3 +182,144 @@ def scan(n=200, seed=5, rule='once'):
 
 if __name__ == '__main__':
     report(int(sys.argv[1]) if len(sys.argv) > 1 else 400)
+
+
+# ---------------------------------------------------------------- boat link study
+WB_GT = ['barkers', 'hell', 'turtle_centre', 'macabuca', 'kellys']        # West Bay places that score Good Times
+
+
+def boat_open(boat, rnd, day):
+    if boat == 'always':
+        return True
+    if boat == 'day':
+        return day
+    if boat == 'storm':
+        return rnd < 16
+    if boat == 'day+storm':
+        return day and rnd < 16
+    raise ValueError(boat)
+
+
+def boat_network(include_link):
+    sq, edges, routes = G.build_network(route_list=D.routes(include_link))
+    adj = G.graph(sq, edges)
+    sea = {k for k, v in sq.items() if v.get('boat')} | {'stingray_city'}
+    road_adj = {k: {n for n in nb if n not in sea} for k, nb in adj.items() if k not in sea}
+    full = all_pairs(adj)
+    road = {u: G.bfs(road_adj, u) for u in road_adj}
+    docks = [d for d in ('barkers', 'rum_point') if any(n in sea for n in adj[d])]
+    return dict(sq=sq, adj=adj, sea=sea, full=full, road=road, docks=docks)
+
+
+def simulate_boat(home, net, rng, boat='always', rule='once', rounds=20):
+    p = P(home)
+    full, road, sea = net['full'], net['road'], net['sea']
+    interesting = set(GT_LOCS) | set(SUP_LOCS) | set(DROP) | {home}
+    went_wb = False
+    for rnd in range(1, rounds + 1):
+        p.collected_turn = set()
+        for day in (True, False):
+            m = rng.randint(1, 6)
+            ok = boat_open(boat, rnd, day)
+            if not ok and p.pos in sea:
+                if boat in ('storm', 'day+storm') and rnd >= 16:
+                    # boats stop for good: back to the nearest dock
+                    p.pos = min(net['docks'], key=lambda dck: full[p.pos][dck])
+                    p.acted_here = False
+                else:
+                    continue                      # stuck at sea until the boats run again
+            dist = full if ok else road
+            remaining = (rounds - rnd) * 2 + (1 if day else 0)
+            best = None
+            for node, d in dist[p.pos].items():
+                if d > m:
+                    continue
+                v, act = act_value(p, node, rnd, day, rule)
+                pot = 0.0
+                for t in interesting:
+                    if t not in dist[node]:
+                        continue
+                    tv = target_value(p, t, rule)
+                    if tv > 0:
+                        pot = max(pot, tv / (1 + dist[node][t] / 3.5))
+                late = 0.0
+                dh = dist[node].get(home, 99) if node not in sea else 99
+                if boat == 'always':
+                    dh = full[node][home]
+                if remaining <= 8:
+                    late = -0.5 * max(0, dh - remaining * 3.0)
+                if remaining <= 1:
+                    late = -(0 if dh == 0 else 0.4 if dh <= 5 else 2.2 if dh <= 10 else 5.2) - (1.0 if dh > 0 else -3.0)
+                sc = v + 0.55 * pot + late
+                if best is None or sc > best[0]:
+                    best = (sc, node, act)
+            _, node, act = best
+            if node != p.pos:
+                p.acted_here = False
+            p.pos = node
+            if node in WB_GT:
+                went_wb = True
+            if act:
+                k = act[0]
+                if k == 'gt':
+                    p.visited.add(node); p.pts += 1
+                elif k == 'collect':
+                    p.carry.append(act[1]); p.collected_turn.add(node)
+                elif k == 'home':
+                    for c in list(p.carry):
+                        if c not in p.garage:
+                            p.garage.add(c); p.carry.remove(c); p.pts += 2
+                elif k == 'drop':
+                    p.pts += 2 * len(p.carry); p.carry = []; p.dropped.add(node)
+                p.acted_here = True
+            else:
+                p.acted_here = False
+    # end of game: road distance home (boats count only if they still run)
+    if boat == 'always':
+        d = full[p.pos][home]
+    elif p.pos in sea:
+        dck = min(net['docks'], key=lambda x: full[p.pos][x])
+        d = full[p.pos][dck] + road[dck][home]
+    else:
+        d = road[p.pos][home]
+    adj_end = 3 if d == 0 else 0 if d <= 5 else -2 if d <= 10 else -5
+    p.pts += adj_end
+    if len(p.garage) == 3:
+        p.pts += 3
+    wb_visits = sum(1 for x in p.visited if x in WB_GT)
+    return dict(pts=p.pts, end=adj_end, far=d > 10, wb=wb_visits, went_wb=went_wb, visits=len(p.visited))
+
+
+def boat_study(n=1500, seed=99):
+    import json
+    base = boat_network(False)
+    link = boat_network(True)
+    variants = [('No boat link (v0.1)', base, 'always'), ('Link, boats always run', link, 'always'),
+                ('Link, daytime only', link, 'day'), ('Link, stops at round 16', link, 'storm'),
+                ('Link, daytime only + stops at round 16', link, 'day+storm')]
+    west = {'g_red', 'g_blue'}
+    out = []
+    for label, net, boat in variants:
+        rng = random.Random(seed)
+        per = {}
+        allr = []
+        for g in D.GARAGES:
+            rs = [simulate_boat(g, net, rng, boat) for _ in range(n)]
+            per[D.GARAGES[g][0]] = round(statistics.mean(r['pts'] for r in rs), 1)
+            for r in rs:
+                r['g'] = g
+            allr += rs
+        east = [r for r in allr if r['g'] not in west]
+        row = dict(variant=label, mean=round(statistics.mean(r['pts'] for r in allr), 1),
+                   spread=round(max(per.values()) - min(per.values()), 1), per=per,
+                   end_adj=round(statistics.mean(r['end'] for r in allr), 2),
+                   far_pct=round(100 * statistics.mean(1 if r['far'] else 0 for r in allr), 1),
+                   east_wb_visits=round(statistics.mean(r['wb'] for r in east), 2),
+                   east_went_wb_pct=round(100 * statistics.mean(1 if r['went_wb'] else 0 for r in east), 1))
+        out.append(row)
+        print(json.dumps(row))
+    for net, nm in ((base, 'base'), (link, 'link')):
+        road_only = all(u in net['road'] for u in net['road'])
+        print(nm, 'squares', len(net['sq']), 'longest trip (boats running)', max(max(d.values()) for d in net['full'].values()),
+              'garages->all locations avg', round(statistics.mean(net['full'][g][k] for g in D.GARAGES for k in D.LOCATIONS), 1))
+    return out

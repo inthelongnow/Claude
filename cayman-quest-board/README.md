@@ -1,4 +1,4 @@
-# Cayman Quest — game board (prototype v0.1)
+# Cayman Quest — game board (prototype v0.2)
 
 ![Cayman Quest board](preview/cayman-quest-board_preview.jpg)
 
@@ -39,7 +39,7 @@ garages, a 20-round storm tracker, card spaces and quick-reference panels.
 1. **Board size:** six-fold 27″ × 18″ (The Game Crafter's standard). The island is long and thin, so a square 18″ × 18″ board would make the squares too small.
 2. **Garage colours:** Red, Blue, Yellow, Orange, White, Black. The car tokens need to match.
 3. **Garage spots** (picked for fairness, see below): Seven Mile Beach, South Sound, Savannah, Breakers, North Side by Old Man Bay, East End by Colliers.
-4. **Stingray City** is reached by a two-square boat trip from Rum Point.
+4. **Boat link:** boats run Barkers – Stingray City – Rum Point in rounds 1–15 and stop at the Tropical Storm Warning (round 16). Cars at sea then go back to the nearest dock. Barkers sits at West Bay's north-east tip (still Barkers National Park) so it can be the dock.
 5. **Places I could not confirm:** Kelly's (put in West Bay) and Pirates Cove (put in Breakers). The Humane Society is in West Bay and Foster's has an East End store because the rules say so.
 6. Labels use the rules' names with apostrophes added (Foster's, Fidel Murphy's, Salty's, A.L. Thompson's).
 

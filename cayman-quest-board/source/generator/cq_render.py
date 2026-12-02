@@ -26,7 +26,7 @@ PHASES = [
     dict(r=(11, 15), name='Tropical Storm Watch', col=C['ph2'],
          txt=['Missions that earn Preparation', 'Points score 1 extra point.']),
     dict(r=(16, 18), name='Tropical Storm Warning', col=C['ph3'],
-         txt=['All beaches and tourist spots close.']),
+         txt=['Beaches, tourist spots and boats close.']),
     dict(r=(19, 20), name='Island Shutdown', col=C['ph4'],
          txt=['Airport, Government Building', 'and all bars close too.']),
 ]
@@ -259,7 +259,7 @@ def build(coast_path, out_svg, proof=False, overrides=None):
 
     # North Sound: the lagoon between the coast and the barrier reef
     from shapely.ops import substring
-    reef_ll = [(-81.3618, 19.3858), (-81.3470, 19.3975), (-81.3210, 19.4040), (-81.2960, 19.4012),
+    reef_ll = [(-81.3628, 19.3915), (-81.3470, 19.3985), (-81.3210, 19.4040), (-81.2960, 19.4012),
                (-81.2790, 19.3890), (-81.2712, 19.3760)]
     reef_pts = [G.proj(*p) for p in reef_ll]
     reef_dense, _ = G.catmull_rom(reef_pts, samples=16)
@@ -504,7 +504,7 @@ def build(coast_path, out_svg, proof=False, overrides=None):
     pn += draw_phases(layout['phases'])
     pn += draw_legend(layout['legend'])
     pn += draw_compass(150, 1250)
-    pn.append(text_el(42, 1340, 'Cayman Quest · prototype board v0.1 · Dec 2026', 'lab5', 14, '#FFFFFF', extra=' fill-opacity="0.75"'))
+    pn.append(text_el(42, 1340, 'Cayman Quest · prototype board v0.2 · Dec 2026', 'lab5', 14, '#FFFFFF', extra=' fill-opacity="0.75"'))
     pn.append(text_el(42, 1359, 'Coastline: © OpenStreetMap contributors (ODbL)', 'lab5', 14, '#FFFFFF', extra=' fill-opacity="0.75"'))
     svg.insert(3, '<g id="deco">' + '\n'.join(draw_deco(land, sound)) + '</g>')
     svg.append('<g id="panels">' + '\n'.join(pn) + '</g>')
@@ -717,7 +717,7 @@ def draw_phases(box):
     y -= 4
     out.append(f'<line x1="{x0+pad}" y1="{y-18}" x2="{x1-pad}" y2="{y-18}" stroke="#1D2A33" stroke-opacity="0.2" stroke-width="2"/>')
     y += 6
-    for l in wrap('Closed places can be driven through but not visited. From round 16, moving where a card sends you is optional.',
+    for l in wrap('Closed places can be driven through but not visited. From round 16, card moves are optional and cars at sea return to the nearest dock.',
                   'body', 17.5, x1 - x0 - 2 * pad):
         out.append(text_el(x0 + pad, y, l, 'body', 17.5, C['ink']))
         y += 20
@@ -737,7 +737,7 @@ def draw_legend(box):
         ('cat', 'tourist', 'Tourist spot *'), ('sup', 'home', 'Home Supplies'),
         ('cat', 'bar', 'Bar'), ('sup', 'sand', 'Sandbags'),
         ('gar', None, 'Garage'), ('dlv', None, 'Caymankind drop-off'),
-        ('boat', None, 'Boat trip'), ('shut', None, 'Closes at Shutdown'),
+        ('boat', None, 'Boat, rounds 1–15'), ('shut', None, 'Closes at Shutdown'),
     ]
     col2 = x0 + 196
     for i, (kind, key, label) in enumerate(rows):
@@ -807,12 +807,14 @@ def draw_deco(land, sound):
     # turtle off the Turtle Sanctuary
     put('turtle', -81.4260, 19.3880, 44, 0.75, rot=-35, dx=-10, dy=-40)
     # sailboat in the sound
-    put('sailboat', -81.3320, 19.3800, 48, 0.75)
+    put('sailboat', -81.3400, 19.3700, 46, 0.75)
     # starfish off Starfish Point
     put('starfish', -81.2900, 19.3650, 30, 0.85, col='#F28C38', dx=-70, dy=-34)
     # water names
     x, y = G.proj(-81.3270, 19.3800)
-    out.append(text_el(x, y + 58, 'NORTH SOUND', 'lab8', 30, '#0E6E8C', 'middle', spacing=6))
+    out.append(text_el(x, y + 64, 'NORTH SOUND', 'lab8', 30, '#0E6E8C', 'middle', spacing=6))
+    bx, by = G.proj(-81.3330, 19.3893)
+    out.append(text_el(bx, by + 40, 'Boats run in rounds 1–15', 'lab', 18, '#0B5874', 'middle', '#E9FBFF', 4.5))
     return out
 
 

@@ -21,7 +21,7 @@ SUPPLY = {
 # extras: supply=food|home|sand, deliver=True (Caymankind drop-off), shutdown=True (closes in Island Shutdown)
 LOCATIONS = {
     # ---- Beaches ----
-    'barkers':        (['Barkers'],               'beach', -81.3760, 19.3893, {}),
+    'barkers':        (['Barkers'],               'beach', -81.3660, 19.3868, {}),
     'seven_mile':     (['Seven Mile', 'Beach'],   'beach', -81.3955, 19.3520, {}),
     'smiths_cove':    (["Smith's Cove"],          'beach', -81.3908, 19.2748, {}),
     'spotts':         (['Spotts'],                'beach', -81.3120, 19.2738, {}),
@@ -104,7 +104,7 @@ JUNCTIONS = {
 ROUTES = [
     ('wb_loop', ['J_WB', 'kellys', 'macabuca', 'turtle_centre', 'hell',
                  'J_WBN', 'humane_society', 'fosters_wb', 'J_WB'], {}),
-    ('barkers', ['J_WBN', 'barkers'], {}),
+    ('barkers', ['J_WBN', (-81.3800, 19.3890), 'barkers'], {}),
     ('corridor', ['J_WB', (-81.3975, 19.3640), 'seven_mile', 'g_red', 'cost_u_less', 'camana_bay',
                   'fidel_murphys', 'national_gallery', 'J_GTN'], {}),
     ('harbour', ['J_GTN', 'national_museum', 'J_GTS'], {}),
@@ -126,3 +126,16 @@ ROUTES = [
                     'starfish_point'], {}),
     ('boat', ['rum_point', (-81.2850, 19.3800), 'stingray_city'], {'boat': True}),
 ]
+
+# Sea link across the North Sound: Barkers <-> Stingray City (and on to Rum Point).
+# Boats stop for good at the Tropical Storm Warning (round 16); cars at sea return to the nearest dock.
+BOAT_LINK_ROUTE = ('boat_wb', ['barkers', (-81.3540, 19.3870), (-81.3280, 19.3915), 'stingray_city'], {'boat': True})
+BOAT_LINK = True
+# squares between two stops, where the automatic count would put one on a fold crease
+SEG_COUNTS = {'boat_wb:barkers>stingray_city': 4}
+BOAT_RULE = 'storm'          # chosen after simulating 'always' | 'day' | 'storm' | 'day+storm'
+
+
+def routes(include_link=None):
+    inc = BOAT_LINK if include_link is None else include_link
+    return ROUTES + ([BOAT_LINK_ROUTE] if inc else [])
