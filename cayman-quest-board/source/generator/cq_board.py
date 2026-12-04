@@ -64,7 +64,7 @@ VBAR_X0, VBAR_X1 = 2468, 2522             # Life in Paradise bar beside them
 COL_Y0 = BAR_Y1 + 10
 START_BOX = (VBAR_X0, 1630, COL_X1, G.TRIM_H - M)
 TITLE_BOX = (1660, 1240, 2445, 1765)      # designer's logo (3:2)
-KEY_BOX = (1655, 262, 2445, 606)
+KEY_BOX = (1975, 262, 2445, 548)
 COMPASS = (190, 1170)
 
 
@@ -168,6 +168,7 @@ def place_spots(squares, routes, reserved, coast_union):
         for nid, arc in r['nodes']:
             node_arcs.setdefault(nid, []).append((i, arc))
     spot_ids = [k for k, v in squares.items() if v['kind'] in ('loc', 'garage')]
+    coast_line = coast_union.boundary
     road_pts = [(v['x'], v['y']) for v in squares.values() if v['kind'] not in ('loc', 'garage')]
 
     def crowd(k):
@@ -222,11 +223,15 @@ def place_spots(squares, routes, reserved, coast_union):
                 off = 40 + DRIVE + size / 2 + extra
                 cands.append((rd['x'] + fwd * tx * off, rd['y'] + fwd * ty * off, extra * 1.6 - 30))
         lean = SPOT_PREFS.get(sid)
+        is_beach = D.LOCATIONS.get(sid, ('', ''))[1] == 'beach'
         for cx, cy, base_cost in cands:
                     p = Point(cx, cy)
                     sc = base_cost
                     if lean:
                         sc -= 4 * ((cx - rd['x']) * lean[0] + (cy - rd['y']) * lean[1])
+                    if is_beach:
+                        # beaches go on the sea side: inland candidates cost more the further they are from the shore
+                        sc += 6 * coast_line.distance(p) if coast_union.contains(p) else 0
                     d_road = p.distance(others) if not others.is_empty else 999
                     need = ROAD_W / 2 + size / 2 + 12
                     if d_road < need:
@@ -485,20 +490,6 @@ def draw_key(box):
             out.append(icon('hurricane', ix, cy, 20, '#FFFFFF'))
         out.append(text_el(ix + 24, cy + 6.5, label, 'lab', 18, C['ink']))
     out.append(text_el(x0 + pad, y1 - 16, '* Daytime only. Green = community building.', 'lab5', 15.5, C['ink_soft']))
-    nx = x0 + pad + 2 * colw + 18
-    out.append(f'<line x1="{nx-14}" y1="{y0+22}" x2="{nx-14}" y2="{y1-22}" stroke="#1D2A33" stroke-opacity="0.18" stroke-width="2"/>')
-    yy = y0 + 38
-    out.append(text_el(nx, yy, 'TURNING IN', 'lab8', 20, C['ink'], spacing=1.2))
-    for t_ in wrap('Places sit beside the road. Moving from the road into a place, or back out, counts as 1 square.',
-                   'body', 16, x1 - nx - pad):
-        yy += 20
-        out.append(text_el(nx, yy, t_, 'body', 16, C['ink']))
-    yy += 32
-    out.append(text_el(nx, yy, 'SUPPLY RUNS', 'lab8', 20, C['ink'], spacing=1.2))
-    for t_ in wrap('Pick up 1 card per stop; your car holds 2. Garage: +2 Preparation per card, 1 of each type. '
-                   'Drop-off: +2 Caymankind per card.', 'body', 16, x1 - nx - pad):
-        yy += 20
-        out.append(text_el(nx, yy, t_, 'body', 16, C['ink']))
     return out
 
 
@@ -751,7 +742,7 @@ def build(coast_path, out_svg, proof=False):
     pn += draw_key(KEY_BOX)
     pn += draw_title(TITLE_BOX)
     pn += R.draw_compass(*COMPASS)
-    pn.append(text_el(42, G.TRIM_H - 58, 'Cayman Quest · prototype board v0.3 · Dec 2026', 'lab5', 14, '#FFFFFF', extra=' fill-opacity="0.75"'))
+    pn.append(text_el(42, G.TRIM_H - 58, 'Cayman Quest · prototype board v0.4 · Dec 2026', 'lab5', 14, '#FFFFFF', extra=' fill-opacity="0.75"'))
     pn.append(text_el(42, G.TRIM_H - 39, 'Coastline: © OpenStreetMap contributors (ODbL)', 'lab5', 14, '#FFFFFF', extra=' fill-opacity="0.75"'))
     svg.append('<g id="panels">' + '\n'.join(pn) + '</g>')
 

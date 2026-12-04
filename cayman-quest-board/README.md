@@ -1,4 +1,4 @@
-# Cayman Quest — game board (prototype v0.3)
+# Cayman Quest — game board (prototype v0.4)
 
 ![Cayman Quest board](preview/cayman-quest-board_preview.jpg)
 
@@ -34,7 +34,7 @@ three Points piles and the Wha' Happ'nin' deck, and the designer's title logo.
 - **49 places beside the road:** 43 locations (8 beaches, 10 tourist spots, 11 bars, 14 community buildings) and 6 garages. Each place joins one road square (its turn-in, tinted in the place's colour) by a short driveway. Moving from the road into a place, or back out, counts as 1 square. Places at the end of a dead-end road sit at the end of it.
 - **Storm tracker:** starts at the bottom-right "Storm Tracker" box, climbs the right edge (rounds 1–10, Life in Paradise) and runs left along the top (rounds 11–20) to the card spaces. Coloured bars beside the rounds name each phase and summarise its rule.
 - **Card spaces** (top-left): Wha' Happ'nin', Good Times, Caymankind and Preparation, in the colours of the designer's card art.
-- **Map key** with the turning-in and supply rules.
+- **Map key** with the symbols only, kept small.
 - **Boat link:** Barkers – Stingray City – Rum Point, running in rounds 1–15.
 - The longest trip between two places by road is 47 squares; Barkers to Gun Bay is 41.
 
@@ -43,24 +43,24 @@ three Points piles and the Wha' Happ'nin' deck, and the designer's title logo.
 1. **Turning in costs moves.** In the simulation the average score dropped from about 31 to about 24, because every visit now costs a square in and a square out. That's the slower, more deliberate game the designer asked for; the turning-in rule could be softened if it feels too slow.
 2. **Garage colours:** Red, Blue, Yellow, Orange, White, Black. The car tokens need to match.
 3. **Garage spots** (picked for fairness, see below): Seven Mile Beach, South Sound, Savannah, Breakers, North Side by Old Man Bay, East End by Colliers.
-4. **Places I could not confirm:** Kelly's (put in West Bay) and Pirates Cove (put in Breakers). The Humane Society is in West Bay and Foster's has an East End store because the rules say so.
+4. **Places I could not confirm:** Kelly's (put in West Bay) and Pirates Cove (put in Breakers). The Humane Society is in West Bay, Foster's has an East End store and Eagle Rays is in East End because the designer asked for them there.
 5. **Card size:** spaces assume standard poker-size cards.
 
 ## Balance check
 
-A simple bot played 1,000 games from each garage on the v0.3 board (20 rounds, no cards or missions,
+A simple bot played 1,000 games from each garage on the v0.4 board (20 rounds, no cards or missions,
 boats stopping at round 16), assuming each Caymankind drop-off accepts a delivery from a player once per game:
 
 | Garage | Where | Avg score | Squares to nearest Food / Home / Sandbags |
 |---|---|---|---|
-| Red | Seven Mile Beach | 25.5 | 6 / 3 / 4 |
-| Black | Breakers | 24.7 | 8 / 15 / 4 |
-| Yellow | Savannah | 23.6 | 11 / 10 / 5 |
-| Blue | South Sound | 23.4 | 9 / 10 / 8 |
-| Orange | East End | 23.1 | 8 / 26 / 7 |
-| White | North Side | 23.0 | 10 / 23 / 11 |
+| Red | Seven Mile Beach | 25.3 | 6 / 3 / 4 |
+| Orange | East End | 24.7 | 7 / 26 / 6 |
+| Black | Breakers | 23.8 | 8 / 15 / 4 |
+| White | North Side | 23.6 | 10 / 23 / 11 |
+| Yellow | Savannah | 23.2 | 11 / 10 / 5 |
+| Blue | South Sound | 23.0 | 9 / 10 / 8 |
 
-The gap between the best and worst garage is 2.5 points. The bot is simple, so compare garages against each other rather than trusting the exact scores.
+The gap between the best and worst garage is 2.3 points. The bot is simple, so compare garages against each other rather than trusting the exact scores.
 
 ## Earlier studies (simulated on v0.2)
 
@@ -85,6 +85,7 @@ now makes each visit cost more moves, which slows the game in a similar way.
 
 ## Changes
 
+- **v0.4:** Eagle Rays moved to East End (Queen's Highway, by Gun Bay); Old Man Bay and Spotts moved to the coast side of their roads; the Turning In and Supply Runs notes removed so the map key is smaller.
 - **v0.3:** roads drawn as squares; every place moved beside the road with a turn-in square; storm tracker moved to the top and right edges as the designer sketched it, with phase summaries in the coloured bars; card spaces for the three Points piles and Wha' Happ'nin' in the designer's colours (supply-card spaces removed); On Your Turn, When the Storm Arrives and Storm Phases panels removed; designer's title logo; district names removed to cut clutter.
 - **v0.2:** boat link Barkers – Stingray City – Rum Point (rounds 1–15); Barkers moved to West Bay's north-east tip as the dock.
 - **v0.1:** first board.
