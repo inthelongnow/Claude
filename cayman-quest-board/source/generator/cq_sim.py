@@ -207,7 +207,7 @@ def boat_network(include_link):
     road_adj = {k: {n for n in nb if n not in sea} for k, nb in adj.items() if k not in sea}
     full = all_pairs(adj)
     road = {u: G.bfs(road_adj, u) for u in road_adj}
-    docks = [d for d in ('barkers', 'rum_point') if any(n in sea for n in adj[d])]
+    docks = [n for n in adj if n not in sea and any(m in sea for m in adj[n])]
     return dict(sq=sq, adj=adj, sea=sea, full=full, road=road, docks=docks)
 
 

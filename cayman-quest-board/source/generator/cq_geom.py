@@ -63,12 +63,12 @@ def pchip(xs, ys):
 
 
 LON_K = [-81.428, -81.398, -81.375, -81.335, -81.270, -81.083]
-X_K   = [55,      385,     640,     1010,    1440,    2585]
+X_K   = [70,      390,     660,     1040,    1435,    2350]
 LAT_K = [19.263, 19.290, 19.310, 19.340, 19.370, 19.398]
-Y_KW  = [1374,   1104,   896,    616,    335,    75]
+Y_KW  = [1722,   1418,   1185,   945,    705,    478]
 FX = pchip(LON_K, X_K)
 FYW = pchip(LAT_K, Y_KW)
-LAT_E0, Y_E0, K_E = 19.325, 745.0, 7350.0     # east of Red Bay: gentler vertical scale
+LAT_E0, Y_E0, K_E = 19.325, 905.0, 7350.0     # east of Red Bay: gentler vertical scale
 W_LON0, W_LON1 = -81.350, -81.285
 
 
@@ -209,8 +209,8 @@ def point_at(pts, s, d):
 
 
 # ---------------- build the network of squares ----------------
-PITCH = 86          # target centre-to-centre spacing along a road (0.86")
-MIN_GAP = 84        # minimum spacing between consecutive squares
+PITCH = 80          # target centre-to-centre spacing of road squares (0.80")
+MIN_GAP = 76        # minimum spacing between consecutive squares
 
 
 def stop_pos(sid, overrides):
@@ -225,25 +225,34 @@ def stop_pos(sid, overrides):
     return proj(lon, lat)
 
 
+def road_id(sid):
+    """Places sit beside the road: the road square you turn in from is 'rd:<place>'."""
+    return 'rd:' + sid if (sid in D.LOCATIONS or sid in D.GARAGES) else sid
+
+
 def build_network(overrides=None, seg_counts=None, route_list=None):
-    """Returns squares {id: dict(x,y,ang,kind,stop)}, edges, routes geometry."""
+    """Road squares (with x, y, ang), place spots (positions set later by the renderer), edges and routes.
+
+    Every place (location or garage) is its own space beside the road, joined to one road square
+    (its turn-in) by a single step.
+    """
     route_list = D.routes() if route_list is None else route_list
     overrides = overrides or {}
     seg_counts = dict(getattr(D, 'SEG_COUNTS', {})) if seg_counts is None else seg_counts
-    # which stops are shared between routes -> fixed in place
-    use = {}
+    use, boat_use = {}, {}
     for name, pts, opt in route_list:
         for p in pts:
             if isinstance(p, str):
                 use[p] = use.get(p, 0) + 1
+                boat_use[p] = boat_use.get(p, 0) + (1 if opt.get('boat') else 0)
     squares, edges, routes = {}, [], []
     for name, pts, opt in route_list:
+        boat = bool(opt.get('boat'))
         ctrl = [stop_pos(p, overrides) if isinstance(p, str) else proj(*p) for p in pts]
         dense, idx = catmull_rom(ctrl)
         s = arclen(dense)
         stops = [(p, s[idx[k]]) for k, p in enumerate(pts) if isinstance(p, str)]
-        # spacing relaxation: shared stops and route ends stay put
-        pos = [a for _, a in stops]
+        pos = [a_ for _, a_ in stops]
         fixed = [k == 0 or k == len(stops) - 1 or use[sid] > 1 for k, (sid, _) in enumerate(stops)]
         for _ in range(400):
             moved = False
@@ -260,45 +269,54 @@ def build_network(overrides=None, seg_counts=None, route_list=None):
                     moved = True
             if not moved:
                 break
-        # nudge movable stops off the fold lines
         for k, (sid, _) in enumerate(stops):
             if fixed[k]:
                 continue
-            lo = pos[k - 1] + 74 if k > 0 else -1e9
-            hi = pos[k + 1] - 74 if k < len(pos) - 1 else 1e9
-            pos[k] = _fold_shift(dense, s, pos[k], lo, hi, clear=41)
-        chain = []
+            lo = pos[k - 1] + 70 if k > 0 else -1e9
+            hi = pos[k + 1] - 70 if k < len(pos) - 1 else 1e9
+            pos[k] = _fold_shift(dense, s, pos[k], lo, hi, clear=36)
+        seq = []
+        prev = None
         for k, (sid, _) in enumerate(stops):
-            if sid not in squares:
+            rid = road_id(sid)
+            if k > 0:
+                a_, b_ = pos[k - 1], pos[k]
+                key = f'{name}:{stops[k-1][0]}>{sid}'
+                nfill = seg_counts.get(key)
+                if nfill is None:
+                    nfill = max(0, int(round((b_ - a_) / PITCH)) - 1)
+                    while nfill > 0 and (b_ - a_) / (nfill + 1) < 68:
+                        nfill -= 1
+                ds = [a_ + (b_ - a_) * j / (nfill + 1) for j in range(nfill + 2)]
+                for j in range(1, nfill + 1):
+                    ds[j] = _fold_shift(dense, s, ds[j], ds[j - 1] + 66, ds[j + 1] - 66)
+                for j in range(1, nfill + 1):
+                    x, y, ang = point_at(dense, s, ds[j])
+                    qid = f'{name}#{k}.{j}'
+                    squares[qid] = dict(x=x, y=y, ang=ang, kind='road', stop=None, boat=boat, route=name)
+                    edges.append((prev, qid))
+                    seq.append((qid, ds[j]))
+                    prev = qid
+            if rid not in squares:
                 if fixed[k]:
                     x, y = stop_pos(sid, overrides)
                     _, _, ang = point_at(dense, s, pos[k])
                 else:
                     x, y, ang = point_at(dense, s, pos[k])
-                kind = 'loc' if sid in D.LOCATIONS else 'garage' if sid in D.GARAGES else 'junction'
-                squares[sid] = dict(x=x, y=y, ang=ang, kind=kind, stop=sid, boat=False)
-            if k > 0:
-                a, b = pos[k - 1], pos[k]
-                key = f'{name}:{stops[k-1][0]}>{sid}'
-                nfill = seg_counts.get(key)
-                if nfill is None:
-                    nfill = max(0, int(round((b - a) / PITCH)) - 1)
-                    while nfill > 0 and (b - a) / (nfill + 1) < 70:
-                        nfill -= 1
-                prev = stops[k - 1][0]
-                ds = [a + (b - a) * j / (nfill + 1) for j in range(nfill + 2)]
-                for j in range(1, nfill + 1):
-                    ds[j] = _fold_shift(dense, s, ds[j], ds[j - 1] + 72, ds[j + 1] - 72)
-                for j in range(1, nfill + 1):
-                    d = ds[j]
-                    x, y, ang = point_at(dense, s, d)
-                    qid = f'{name}#{k}.{j}'
-                    squares[qid] = dict(x=x, y=y, ang=ang, kind='road', stop=None, boat=bool(opt.get('boat')))
-                    edges.append((prev, qid))
-                    prev = qid
-                edges.append((prev, sid))
-            chain.append(sid)
-        routes.append(dict(name=name, dense=dense, boat=bool(opt.get('boat')), stops=[sid for sid, _ in stops],
+                kind = 'junction' if sid in D.JUNCTIONS else 'turnin'
+                squares[rid] = dict(x=x, y=y, ang=ang, kind=kind, stop=sid, route=name,
+                                    boat=boat_use.get(sid, 0) == use.get(sid, 0) and boat_use.get(sid, 0) > 0)
+                if sid in D.LOCATIONS or sid in D.GARAGES:
+                    squares[sid] = dict(x=None, y=None, ang=0.0, kind='loc' if sid in D.LOCATIONS else 'garage',
+                                        stop=sid, road=rid, boat=False, route=name)
+                    edges.append((rid, sid))
+            if prev is not None:
+                edges.append((prev, rid))
+            seq.append((rid, pos[k]))
+            prev = rid
+        routes.append(dict(name=name, dense=dense, s=s, boat=boat, stops=[sid for sid, _ in stops], nodes=seq,
+                           ends=[use[stops[0][0]] == 1 and stops[0][0] not in D.JUNCTIONS,
+                                 use[stops[-1][0]] == 1 and stops[-1][0] not in D.JUNCTIONS],
                            span=(s[idx[0]], s[idx[-1]])))
     return squares, edges, routes
 
@@ -350,7 +368,7 @@ def bfs(adj, src):
 
 
 def check_crowding(squares, min_d=70):
-    ids = list(squares)
+    ids = [k for k, v in squares.items() if v.get('x') is not None]
     bad = []
     for i in range(len(ids)):
         for j in range(i + 1, len(ids)):

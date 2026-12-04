@@ -26,13 +26,13 @@ fi
 cd "$HERE"
 python3 -c "
 import sys; sys.path.insert(0, '.')
-import cq_render as R
-R.build('data/grand_cayman.json', '$OUT/board.svg', proof=False); R.write_html('$OUT/board.svg', '$OUT/board.html')
-R.build('data/grand_cayman.json', '$OUT/proof.svg', proof=True); R.write_html('$OUT/proof.svg', '$OUT/proof.html')
+import cq_board as B, cq_render as R
+B.build('data/grand_cayman.json', '$OUT/board.svg', proof=False); R.write_html('$OUT/board.svg', '$OUT/board.html')
+B.build('data/grand_cayman.json', '$OUT/proof.svg', proof=True); R.write_html('$OUT/proof.svg', '$OUT/proof.html')
 "
 node render.js "$OUT/board.html" "$OUT/board_raw.pdf" -
 node render.js "$OUT/proof.html" "$OUT/proof.pdf" -
 python3 cq_pdfpost.py "$OUT/board_raw.pdf" "$OUT/board_PRINT-27x18in.pdf" "$OUT/board_print-at-home_Letter.pdf"
 pdftoppm -r 300 -png -singlefile "$OUT/board_raw.pdf" "$OUT/board_8175x5475"
-python3 -c "import sys; sys.path.insert(0, '.'); import cq_sim; cq_sim.report(1000)"
+python3 -c "import sys; sys.path.insert(0, '.'); import cq_sim; cq_sim.boat_study(500)"
 echo "Done: $OUT"
